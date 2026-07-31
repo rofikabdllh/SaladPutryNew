@@ -155,20 +155,23 @@
         </div>
         
         <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <!-- Search -->
           <div class="relative w-full sm:w-48 lg:w-40">
             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark/30"></i>
             <input id="searchInput" type="text" placeholder="Cari..." 
                    class="w-full pl-9 pr-4 py-2 rounded-full border border-dark/10 bg-white focus:outline-none focus:ring-2 focus:ring-watermelon text-sm" />
           </div>
           
-          <!-- INPUT TANGGAL CUSTOM -->
-          <div class="flex items-center gap-1 bg-white rounded-full border border-dark/10 px-3 py-1.5 text-xs whitespace-nowrap">
-            <span class="text-dark/50">Dari:</span>
-            <input type="date" id="exportStartDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none">
-            <span class="text-dark/50">Sampai:</span>
-            <input type="date" id="exportEndDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none">
+          <!-- INPUT TANGGAL CUSTOM (Dengan Background Putih dan Border yang Jelas) -->
+          <div class="flex items-center gap-2 bg-white rounded-full border border-dark/20 px-3 py-1.5 text-xs shadow-sm">
+            <span class="text-dark/60 font-medium">Dari:</span>
+            <input type="date" id="exportStartDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none cursor-pointer text-dark" />
+            <span class="text-dark/30">-</span>
+            <span class="text-dark/60 font-medium">Sampai:</span>
+            <input type="date" id="exportEndDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none cursor-pointer text-dark" />
           </div>
 
+          <!-- Tombol Export -->
           <button id="exportExcelBtn" class="bg-green-600 text-white px-3 py-2 rounded-full text-xs font-semibold shadow hover:bg-green-700 transition">
             <i class="fas fa-file-excel"></i> Excel
           </button>

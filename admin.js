@@ -593,16 +593,17 @@ function getFilterLabel() {
   return map[currentFilter] || "Semua Pesanan";
 }
 
-// Logic pengambilan data berdasarkan tanggal custom
 function getDataToExport() {
   const startVal = exportStartDate.value;
   const endVal = exportEndDate.value;
 
-  // Jika user mengisi tanggal, ambil data dari ordersData (seluruh database) dan filter berdasarkan tanggal
+  // Jika pengguna mengisi tanggal
   if (startVal && endVal) {
     const start = new Date(startVal);
+    start.setHours(0, 0, 0, 0); // Awal hari jam 00:00
+    
     const end = new Date(endVal);
-    end.setHours(23, 59, 59, 999); // Sampai akhir hari
+    end.setHours(23, 59, 59, 999); // Akhir hari jam 23:59:59
 
     return ordersData.filter(o => {
       if (!o.createdAt) return false;
@@ -654,7 +655,7 @@ function exportToExcel() {
   
   let label = getFilterLabel();
   if (exportStartDate.value && exportEndDate.value) {
-    label = `Periode ${exportStartDate.value} sd ${exportEndDate.value}`;
+    label = `Periode_${exportStartDate.value}_sd_${exportEndDate.value}`;
   }
   
   const fileName = `Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.xlsx`;
