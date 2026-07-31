@@ -12,6 +12,12 @@
 <!-- Font Awesome (wajib untuk ikon di kode admin baru) -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
+<!-- SheetJS (untuk Export Excel) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- jsPDF + AutoTable (untuk Export PDF) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
 <!-- Tailwind -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
@@ -154,7 +160,7 @@
       <!-- Stats Cards -->
       <div id="statsContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
 
-      <!-- Filter & Search -->
+      <!-- Filter & Search & Export Buttons -->
       <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div class="flex flex-wrap gap-2">
           <button class="filter-btn active bg-dark text-cream px-4 py-2 rounded-full text-xs font-semibold shadow-sm" data-filter="semua">Semua</button>
@@ -163,10 +169,21 @@
           <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="belum-proses">Belum Proses</button>
           <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="selesai">Selesai</button>
         </div>
-        <div class="relative w-full sm:w-64">
-          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark/30"></i>
-          <input id="searchInput" type="text" placeholder="Cari nomor order / nama..." 
-                 class="w-full pl-9 pr-4 py-2 rounded-full border border-dark/10 bg-white focus:outline-none focus:ring-2 focus:ring-watermelon text-sm" />
+        
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div class="relative w-full sm:w-48">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark/30"></i>
+            <input id="searchInput" type="text" placeholder="Cari nomor / nama..." 
+                   class="w-full pl-9 pr-4 py-2 rounded-full border border-dark/10 bg-white focus:outline-none focus:ring-2 focus:ring-watermelon text-sm" />
+          </div>
+          
+          <!-- EXPORT BUTTONS -->
+          <button id="exportExcelBtn" class="bg-green-600 text-white px-3 py-2 rounded-full text-xs font-semibold shadow hover:bg-green-700 transition">
+            <i class="fas fa-file-excel"></i> Excel
+          </button>
+          <button id="exportPdfBtn" class="bg-red-500 text-white px-3 py-2 rounded-full text-xs font-semibold shadow hover:bg-red-600 transition">
+            <i class="fas fa-file-pdf"></i> PDF
+          </button>
         </div>
       </div>
 
