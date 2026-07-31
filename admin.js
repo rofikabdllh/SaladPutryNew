@@ -42,7 +42,7 @@ const greetingText = document.getElementById("greetingText");
 const lastUpdatedText = document.getElementById("lastUpdatedText");
 
 const tableBody = document.getElementById("ordersTableBody");
-const mobileCardList = document.getElementById("mobileCardList");
+const mobileContainer = document.getElementById("mobileCardContainer");
 const loadingState = document.getElementById("loadingState");
 const emptyState = document.getElementById("emptyState");
 const statsContainer = document.getElementById("statsContainer");
@@ -89,14 +89,14 @@ function formatTanggal(timestamp) {
 
 function getStatusBadge(status) {
   const map = {
-    "Menunggu Pembayaran": "badge-menunggu",
-    "Sudah Dibayar": "badge-dibayar",
-    "Diproses": "badge-diproses",
-    "Siap Dikirim": "badge-siap",
-    "Selesai": "badge-selesai",
-    "Dibatalkan": "badge-batal",
+    "Menunggu Pembayaran": "bg-yellow",
+    "Sudah Dibayar": "bg-blue",
+    "Diproses": "bg-blue",
+    "Siap Dikirim": "bg-blue",
+    "Selesai": "bg-green",
+    "Dibatalkan": "bg-yellow",
   };
-  return map[status] || "badge-menunggu";
+  return map[status] || "bg-yellow";
 }
 
 function formatStatusLabel(status) {
@@ -228,17 +228,13 @@ function applyFiltersAndSearch() {
     case "belum-proses":
       filtered = filtered.filter(o => o.status !== "Selesai" && o.status !== "Dibatalkan");
       break;
-    case "selesai":
-      filtered = filtered.filter(o => o.status === "Selesai");
-      break;
     default: break;
   }
 
   if (searchTerm) {
     filtered = filtered.filter(o =>
       (o.nomorOrder && o.nomorOrder.toLowerCase().includes(searchTerm)) ||
-      (o.nama && o.nama.toLowerCase().includes(searchTerm)) ||
-      (o.whatsapp && o.whatsapp.includes(searchTerm))
+      (o.nama && o.nama.toLowerCase().includes(searchTerm))
     );
   }
 
@@ -266,7 +262,7 @@ filterBtns.forEach(btn => {
   });
 });
 
-// Render Stats
+// Render Stats (4 Kartu)
 function renderStats(orders) {
   const total = orders.length;
   const omzet = orders.reduce((s, o) => s + (o.totalHarga || 0), 0);
@@ -278,48 +274,35 @@ function renderStats(orders) {
     return d >= today;
   }).length;
   const menunggu = orders.filter(o => o.status === "Menunggu Pembayaran").length;
-  const diproses = orders.filter(o => o.status === "Diproses" || o.status === "Sudah Dibayar" || o.status === "Siap Dikirim").length;
-  const selesai = orders.filter(o => o.status === "Selesai").length;
 
   const stats = [
-    { label: "Total Pesanan", value: total, icon: "fa-box", color: "text-kiwi-dark", filter: "semua" },
-    { label: "Omzet", value: formatRupiah(omzet), icon: "fa-rupiah-sign", color: "text-watermelon-dark", filter: "semua" },
-    { label: "Baru Hari Ini", value: baruHariIni, icon: "fa-calendar-day", color: "text-mango", filter: "hari-ini" },
-    { label: "Menunggu", value: menunggu, icon: "fa-clock", color: "text-orange-400", filter: "belum-proses" },
-    { label: "Diproses", value: diproses, icon: "fa-spinner", color: "text-kiwi", filter: "belum-proses" },
-    { label: "Selesai", value: selesai, icon: "fa-check-circle", color: "text-green-500", filter: "selesai" },
+    { label: "Total Pesanan", value: total, icon: "fa-box", bg: "bg-blue-50", border: "border-blue-200", iconBg: "bg-blue-200", iconColor: "text-blue-700", textColor: "text-blue-800", badge: "bg-blue-200 text-blue-800" },
+    { label: "Omset", value: formatRupiah(omzet), icon: "fa-money-bill-wave", bg: "bg-green-50", border: "border-green-200", iconBg: "bg-green-200", iconColor: "text-green-700", textColor: "text-green-800", badge: "bg-green-200 text-green-800" },
+    { label: "Pesanan Baru", value: baruHariIni, icon: "fa-bell", bg: "bg-yellow-50", border: "border-yellow-200", iconBg: "bg-yellow-200", iconColor: "text-yellow-700", textColor: "text-yellow-800", badge: "bg-yellow-200 text-yellow-800" },
+    { label: "Menunggu", value: menunggu, icon: "fa-clock", bg: "bg-pink-50", border: "border-pink-200", iconBg: "bg-pink-200", iconColor: "text-pink-700", textColor: "text-pink-800", badge: "bg-pink-200 text-pink-800" },
   ];
 
   statsContainer.innerHTML = stats.map(s => `
-    <div class="stat-card bg-white rounded-2xl p-4 border border-dark/10 shadow-sm hover:shadow-md transition" data-filter="${s.filter}">
-      <div class="flex items-center gap-2 text-dark/50 text-xs font-semibold uppercase tracking-wide">
-        <i class="fas ${s.icon} ${s.color}"></i>
-        <span>${s.label}</span>
+    <div class="${s.bg} border ${s.border} rounded-2xl p-5 shadow-sm relative">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide ${s.textColor}">${s.label}</p>
+          <p class="text-2xl font-bold ${s.textColor} mt-1">${s.value}</p>
+        </div>
+        <div class="w-10 h-10 ${s.iconBg} rounded-full flex items-center justify-center ${s.iconColor}">
+          <i class="fas ${s.icon} text-sm"></i>
+        </div>
       </div>
-      <p class="font-display font-700 text-xl mt-1">${s.value}</p>
+      <div class="absolute top-3 right-3 ${s.badge} text-[10px] px-2 py-0.5 rounded-full font-semibold">↑ 2%</div>
     </div>
   `).join("");
-
-  document.querySelectorAll(".stat-card").forEach(card => {
-    card.addEventListener("click", () => {
-      const filter = card.dataset.filter;
-      filterBtns.forEach(b => {
-        b.classList.remove("active", "bg-dark", "text-cream");
-        if (b.dataset.filter === filter) {
-          b.classList.add("active", "bg-dark", "text-cream");
-        }
-      });
-      currentFilter = filter;
-      applyFiltersAndSearch();
-    });
-  });
 }
 
-// Render Table Desktop
+// Render Table Desktop (6 Kolom)
 function renderTable(orders) {
   if (!orders.length) {
     tableBody.innerHTML = `
-      <tr><td colspan="9" class="py-8 text-center text-dark/40">Tidak ada pesanan yang cocok dengan filter.</td></tr>
+      <tr><td colspan="6" class="py-8 text-center text-dark/40">Tidak ada pesanan yang cocok dengan filter.</td></tr>
     `;
     return;
   }
@@ -329,92 +312,44 @@ function renderTable(orders) {
       <td class="px-4 py-3.5 font-mono text-xs text-dark/70">${order.nomorOrder || "—"}</td>
       <td class="px-4 py-3.5 text-dark/70 whitespace-nowrap">${formatTanggal(order.createdAt)}</td>
       <td class="px-4 py-3.5 font-semibold">${order.nama || "—"}</td>
-      <td class="px-4 py-3.5">
-        <a href="https://wa.me/${(order.whatsapp || "").replace(/\D/g, "")}" target="_blank" 
-           class="text-kiwi-dark font-medium hover:underline flex items-center gap-1">
-          <i class="fab fa-whatsapp text-sm"></i> ${order.whatsapp || "—"}
-        </a>
-      </td>
-      <td class="px-4 py-3.5 max-w-[180px]">
-        <div class="truncate-detail">${order.alamat || "—"}</div>
-        ${order.alamat && order.alamat.length > 60 ? `<button class="text-xs text-watermelon-dark font-medium mt-1 detail-btn" data-id="${order.id}">Lihat Detail</button>` : ""}
-      </td>
-      <td class="px-4 py-3.5 max-w-[140px]">
-        <div class="truncate-detail">${order.catatan && order.catatan !== "-" ? order.catatan : "—"}</div>
-        ${order.catatan && order.catatan.length > 40 ? `<button class="text-xs text-watermelon-dark font-medium mt-1 detail-btn" data-id="${order.id}">Lihat Detail</button>` : ""}
-      </td>
       <td class="px-4 py-3.5 font-bold text-watermelon-dark whitespace-nowrap">${formatRupiah(order.totalHarga)}</td>
       <td class="px-4 py-3.5">
-        <span class="badge-status ${getStatusBadge(order.status)}" data-id="${order.id}" data-status="${order.status}">
-          ${formatStatusLabel(order.status)}
-        </span>
+        <span class="badge-status ${getStatusBadge(order.status)}">${formatStatusLabel(order.status)}</span>
       </td>
-      <td class="px-4 py-3.5">
-        <div class="flex flex-wrap items-center gap-1 action-buttons">
-          <button class="detail-btn text-dark/50 hover:text-watermelon-dark p-1.5 rounded-lg hover:bg-watermelon/10 transition" data-id="${order.id}" title="Detail">
-            <i class="fas fa-eye text-sm"></i>
+      <td class="px-4 py-3.5 text-center relative">
+        <div class="action-wrapper">
+          <button class="action-btn text-dark/50 hover:text-dark text-lg transition" data-id="${order.id}">
+            <i class="fas fa-ellipsis-vertical"></i>
           </button>
-          <a href="https://wa.me/${(order.whatsapp || "").replace(/\D/g, "")}" target="_blank" class="text-dark/50 hover:text-green-500 p-1.5 rounded-lg hover:bg-green-50 transition" title="Chat WhatsApp">
-            <i class="fab fa-whatsapp text-sm"></i>
-          </a>
-          <select class="status-dropdown text-xs" data-id="${order.id}" data-current="${order.status}">
-            <option value="Menunggu Pembayaran" ${order.status === "Menunggu Pembayaran" ? "selected" : ""}>Menunggu</option>
-            <option value="Sudah Dibayar" ${order.status === "Sudah Dibayar" ? "selected" : ""}>Dibayar</option>
-            <option value="Diproses" ${order.status === "Diproses" ? "selected" : ""}>Diproses</option>
-            <option value="Siap Dikirim" ${order.status === "Siap Dikirim" ? "selected" : ""}>Siap Kirim</option>
-            <option value="Selesai" ${order.status === "Selesai" ? "selected" : ""}>Selesai</option>
-            <option value="Dibatalkan" ${order.status === "Dibatalkan" ? "selected" : ""}>Batal</option>
-          </select>
-          <button class="delete-btn text-dark/50 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition" data-id="${order.id}" data-nomor="${order.nomorOrder}" title="Hapus">
-            <i class="fas fa-trash text-sm"></i>
-          </button>
+          <!-- Dropdown Menu -->
+          <div class="action-dropdown" data-id="${order.id}">
+            <button class="action-dropdown-item" data-action="detail">Lihat Detail</button>
+            <button class="action-dropdown-item" data-action="proses">Proses Pesanan</button>
+            <button class="action-dropdown-item" data-action="selesai">Selesaikan</button>
+            <button class="action-dropdown-item danger" data-action="hapus">Hapus</button>
+          </div>
         </div>
       </td>
     </tr>
   `).join("");
 
-  document.querySelectorAll(".detail-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.id;
-      const order = ordersData.find(o => o.id === id);
-      if (order) openDetail(order);
-    });
+  // Event: Dropdown toggle
+  document.querySelectorAll(".action-btn").forEach(btn => {
+    btn.removeEventListener("click", toggleDropdown);
+    btn.addEventListener("click", toggleDropdown);
   });
 
-  document.querySelectorAll(".badge-status").forEach(badge => {
-    badge.addEventListener("click", () => {
-      const row = badge.closest("tr");
-      const dropdown = row?.querySelector(".status-dropdown");
-      if (dropdown) {
-        dropdown.focus();
-        dropdown.click();
-      }
-    });
-  });
-
-  document.querySelectorAll(".status-dropdown").forEach(select => {
-    select.addEventListener("change", async (e) => {
-      const id = e.target.dataset.id;
-      const newStatus = e.target.value;
-      await updateOrderStatus(id, newStatus);
-    });
-  });
-
-  document.querySelectorAll(".delete-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.id;
-      const nomor = btn.dataset.nomor;
-      if (confirm(`Yakin ingin menghapus pesanan #${nomor}?`)) {
-        deleteOrder(id);
-      }
-    });
+  // Event: Dropdown item click
+  document.querySelectorAll(".action-dropdown-item").forEach(item => {
+    item.removeEventListener("click", handleDropdownAction);
+    item.addEventListener("click", handleDropdownAction);
   });
 }
 
-// Render Mobile Cards
+// Render Mobile Cards (Max-width: 640px)
 function renderMobileCards(orders) {
   if (!orders.length) {
-    mobileCardList.innerHTML = `
+    mobileContainer.innerHTML = `
       <div class="text-center py-8 text-dark/40">
         <i class="fas fa-inbox text-2xl mb-2"></i>
         <p>Tidak ada pesanan yang cocok.</p>
@@ -423,70 +358,98 @@ function renderMobileCards(orders) {
     return;
   }
 
-  mobileCardList.innerHTML = orders.map((order) => `
-    <div class="bg-white rounded-2xl border border-dark/10 p-4 shadow-sm hover:shadow-md transition">
-      <div class="flex items-center justify-between mb-2">
-        <span class="font-mono text-xs text-dark/70">${order.nomorOrder || "—"}</span>
-        <span class="badge-status ${getStatusBadge(order.status)} text-[10px]">${formatStatusLabel(order.status)}</span>
+  mobileContainer.innerHTML = orders.map((order) => `
+    <div class="bg-white rounded-2xl border border-dark/10 p-4 shadow-sm relative flex flex-col gap-1">
+      <div class="flex items-start justify-between mb-1">
+        <span class="font-mono text-xs font-bold text-dark/70">${order.nomorOrder || "—"}</span>
+        <div class="action-wrapper">
+          <button class="action-btn text-dark/50 hover:text-dark text-lg" data-id="${order.id}">
+            <i class="fas fa-ellipsis-vertical"></i>
+          </button>
+          <div class="action-dropdown" data-id="${order.id}">
+            <button class="action-dropdown-item" data-action="detail">Lihat Detail</button>
+            <button class="action-dropdown-item" data-action="proses">Proses Pesanan</button>
+            <button class="action-dropdown-item" data-action="selesai">Selesaikan</button>
+            <button class="action-dropdown-item danger" data-action="hapus">Hapus</button>
+          </div>
+        </div>
       </div>
-      <div class="flex items-center justify-between mb-1">
+      <div class="flex justify-between items-center">
         <span class="font-semibold text-sm">${order.nama || "—"}</span>
         <span class="font-bold text-watermelon-dark text-sm">${formatRupiah(order.totalHarga)}</span>
       </div>
-      <a href="https://wa.me/${(order.whatsapp || "").replace(/\D/g, "")}" target="_blank" 
-         class="text-kiwi-dark text-xs hover:underline flex items-center gap-1 mb-2">
-        <i class="fab fa-whatsapp"></i> ${order.whatsapp || "—"}
-      </a>
-      <div class="flex flex-wrap items-center gap-1 mt-2 pt-2 border-t border-dark/5">
-        <button class="detail-btn text-dark/50 hover:text-watermelon-dark p-1.5 rounded-lg hover:bg-watermelon/10 transition text-xs" data-id="${order.id}">
-          <i class="fas fa-eye"></i> Detail
-        </button>
-        <a href="https://wa.me/${(order.whatsapp || "").replace(/\D/g, "")}" target="_blank" class="text-dark/50 hover:text-green-500 p-1.5 rounded-lg hover:bg-green-50 transition text-xs">
-          <i class="fab fa-whatsapp"></i> Chat
-        </a>
-        <select class="status-dropdown text-xs flex-1 min-w-[100px]" data-id="${order.id}" data-current="${order.status}">
-          <option value="Menunggu Pembayaran" ${order.status === "Menunggu Pembayaran" ? "selected" : ""}>Menunggu</option>
-          <option value="Sudah Dibayar" ${order.status === "Sudah Dibayar" ? "selected" : ""}>Dibayar</option>
-          <option value="Diproses" ${order.status === "Diproses" ? "selected" : ""}>Diproses</option>
-          <option value="Siap Dikirim" ${order.status === "Siap Dikirim" ? "selected" : ""}>Siap Kirim</option>
-          <option value="Selesai" ${order.status === "Selesai" ? "selected" : ""}>Selesai</option>
-          <option value="Dibatalkan" ${order.status === "Dibatalkan" ? "selected" : ""}>Batal</option>
-        </select>
-        <button class="delete-btn text-dark/50 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition text-xs" data-id="${order.id}" data-nomor="${order.nomorOrder}">
-          <i class="fas fa-trash"></i>
-        </button>
+      <div class="flex justify-between items-center mt-1">
+        <span class="text-xs text-dark/50">${formatTanggal(order.createdAt)}</span>
+        <span class="badge-status ${getStatusBadge(order.status)}">${formatStatusLabel(order.status)}</span>
       </div>
     </div>
   `).join("");
 
-  document.querySelectorAll("#mobileCardList .detail-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.id;
-      const order = ordersData.find(o => o.id === id);
-      if (order) openDetail(order);
-    });
+  // Re-attach events for mobile
+  document.querySelectorAll("#mobileCardContainer .action-btn").forEach(btn => {
+    btn.removeEventListener("click", toggleDropdown);
+    btn.addEventListener("click", toggleDropdown);
   });
-
-  document.querySelectorAll("#mobileCardList .status-dropdown").forEach(select => {
-    select.addEventListener("change", async (e) => {
-      const id = e.target.dataset.id;
-      const newStatus = e.target.value;
-      await updateOrderStatus(id, newStatus);
-    });
-  });
-
-  document.querySelectorAll("#mobileCardList .delete-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.id;
-      const nomor = btn.dataset.nomor;
-      if (confirm(`Yakin ingin menghapus pesanan #${nomor}?`)) {
-        deleteOrder(id);
-      }
-    });
+  document.querySelectorAll("#mobileCardContainer .action-dropdown-item").forEach(item => {
+    item.removeEventListener("click", handleDropdownAction);
+    item.addEventListener("click", handleDropdownAction);
   });
 }
 
-// Update Status
+// ============================================================
+// DROPDOWN LOGIC
+// ============================================================
+function toggleDropdown(e) {
+  e.stopPropagation();
+  const btn = e.currentTarget;
+  const id = btn.dataset.id;
+  const menu = document.querySelector(`.action-dropdown[data-id="${id}"]`);
+  
+  // Tutup semua dropdown lain
+  document.querySelectorAll('.action-dropdown').forEach(m => {
+    if (m !== menu) m.classList.remove('open');
+  });
+  
+  if (menu) menu.classList.toggle('open');
+}
+
+// Tutup dropdown saat klik di luar
+document.addEventListener('click', () => {
+  document.querySelectorAll('.action-dropdown').forEach(m => m.classList.remove('open'));
+});
+
+async function handleDropdownAction(e) {
+  e.stopPropagation();
+  const item = e.currentTarget;
+  const action = item.dataset.action;
+  const menu = item.closest('.action-dropdown');
+  const id = menu.dataset.id;
+  const order = ordersData.find(o => o.id === id);
+  
+  if (menu) menu.classList.remove('open');
+  if (!order) return;
+
+  switch (action) {
+    case 'detail':
+      openDetail(order);
+      break;
+    case 'proses':
+      await updateOrderStatus(id, "Diproses");
+      break;
+    case 'selesai':
+      await updateOrderStatus(id, "Selesai");
+      break;
+    case 'hapus':
+      if (confirm(`Yakin ingin menghapus pesanan #${order.nomorOrder}?`)) {
+        await deleteOrder(id);
+      }
+      break;
+  }
+}
+
+// ============================================================
+// FIRESTORE CRUD
+// ============================================================
 async function updateOrderStatus(id, status) {
   try {
     await updateDoc(doc(db, "pesanan", id), { status });
@@ -497,7 +460,6 @@ async function updateOrderStatus(id, status) {
   }
 }
 
-// Delete Order
 async function deleteOrder(id) {
   try {
     await deleteDoc(doc(db, "pesanan", id));
@@ -508,18 +470,21 @@ async function deleteOrder(id) {
   }
 }
 
-// Modal Detail
+// ============================================================
+// MODAL DETAIL
+// ============================================================
 function openDetail(order) {
   const items = order.items?.map(i => 
     `<div class="flex justify-between text-sm"><span>${i.nama} x${i.qty}</span><span>${formatRupiah(i.subtotal)}</span></div>`
   ).join("") || "";
+  
   detailContent.innerHTML = `
     <div class="space-y-2">
       <div><span class="font-semibold">No. Order:</span> ${order.nomorOrder}</div>
       <div><span class="font-semibold">Tanggal:</span> ${formatTanggal(order.createdAt)}</div>
       <div><span class="font-semibold">Nama:</span> ${order.nama}</div>
-      <div><span class="font-semibold">WhatsApp:</span> ${order.whatsapp}</div>
-      <div><span class="font-semibold">Alamat:</span> ${order.alamat}</div>
+      <div><span class="font-semibold">WhatsApp:</span> ${order.whatsapp || "—"}</div>
+      <div><span class="font-semibold">Alamat:</span> ${order.alamat || "—"}</div>
       <div><span class="font-semibold">Catatan:</span> ${order.catatan && order.catatan !== "-" ? order.catatan : "—"}</div>
       <div><span class="font-semibold">Status:</span> <span class="badge-status ${getStatusBadge(order.status)}">${formatStatusLabel(order.status)}</span></div>
       <div class="border-t border-dark/10 pt-2 mt-2">
@@ -540,7 +505,6 @@ closeDetailModal.addEventListener("click", () => {
   detailModal.classList.add("hidden");
   detailModal.style.display = "none";
 });
-
 detailModal.addEventListener("click", (e) => {
   if (e.target === detailModal) {
     detailModal.classList.add("hidden");
@@ -548,78 +512,30 @@ detailModal.addEventListener("click", (e) => {
   }
 });
 
-// Skeleton
-function renderSkeleton() {
-  const skeletonRows = Array.from({ length: 5 }, () => `
-    <tr>
-      <td class="px-4 py-3"><div class="skeleton h-4 w-20"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-4 w-28"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-4 w-24"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-4 w-32"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-4 w-36"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-4 w-20"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-4 w-16"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-6 w-20 rounded-full"></div></td>
-      <td class="px-4 py-3"><div class="skeleton h-8 w-28"></div></td>
-    </tr>
-  `).join("");
-  tableBody.innerHTML = skeletonRows;
-  loadingState.classList.remove("hidden");
-}
-
-renderSkeleton();
-
-statsContainer.innerHTML = Array.from({ length: 6 }, () => `
-  <div class="bg-white rounded-2xl p-4 border border-dark/10 shadow-sm">
-    <div class="skeleton h-4 w-16 mb-2"></div>
-    <div class="skeleton h-8 w-20"></div>
-  </div>
-`).join("");
-
-setInterval(updateLastUpdated, 30000);
-
 // ============================================================
-// FITUR EXPORT LAPORAN DENGAN TANGGAL CUSTOM
+// FITUR EXPORT (Excel & PDF) tetap dipertahankan
 // ============================================================
-
-function getFilterLabel() {
-  const map = {
-    "semua": "Semua Pesanan",
-    "hari-ini": "Hari Ini",
-    "minggu-ini": "Minggu Ini",
-    "belum-proses": "Belum Diproses",
-    "selesai": "Selesai"
-  };
-  return map[currentFilter] || "Semua Pesanan";
-}
-
 function getDataToExport() {
   const startVal = exportStartDate.value;
   const endVal = exportEndDate.value;
 
-  // Jika pengguna mengisi tanggal
   if (startVal && endVal) {
     const start = new Date(startVal);
-    start.setHours(0, 0, 0, 0); // Awal hari jam 00:00
-    
+    start.setHours(0, 0, 0, 0);
     const end = new Date(endVal);
-    end.setHours(23, 59, 59, 999); // Akhir hari jam 23:59:59
-
+    end.setHours(23, 59, 59, 999);
     return ordersData.filter(o => {
       if (!o.createdAt) return false;
       const d = o.createdAt.toDate();
       return d >= start && d <= end;
     });
   }
-
-  // Jika tanggal kosong, gunakan data yang sedang difilter
   return currentFilteredData;
 }
 
-// 1. Export ke Excel (.xlsx)
 function exportToExcel() {
   const dataToExport = getDataToExport();
-  if (!dataToExport || dataToExport.length === 0) {
+  if (!dataToExport.length) {
     showToast("Tidak ada data untuk diekspor.", "fa-exclamation-circle", "warning");
     return;
   }
@@ -652,21 +568,17 @@ function exportToExcel() {
   ];
 
   XLSX.utils.book_append_sheet(wb, ws, "Laporan");
-  
   let label = getFilterLabel();
   if (exportStartDate.value && exportEndDate.value) {
     label = `Periode_${exportStartDate.value}_sd_${exportEndDate.value}`;
   }
-  
-  const fileName = `Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  XLSX.writeFile(wb, `Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.xlsx`);
   showToast("Berhasil mengekspor file Excel!", "fa-check-circle", "success");
 }
 
-// 2. Export ke PDF
 function exportToPDF() {
   const dataToExport = getDataToExport();
-  if (!dataToExport || dataToExport.length === 0) {
+  if (!dataToExport.length) {
     showToast("Tidak ada data untuk diekspor.", "fa-exclamation-circle", "warning");
     return;
   }
@@ -713,10 +625,6 @@ function exportToPDF() {
       4: { cellWidth: 40 },
       5: { cellWidth: 25 },
       6: { cellWidth: 30, halign: "right" }
-    },
-    didDrawPage: function (data) {
-      doc.setFontSize(8);
-      doc.text("Dicetak dari Dashboard Salad Buah Putri", data.settings.margin.left, doc.internal.pageSize.height - 5);
     }
   });
 
@@ -724,11 +632,48 @@ function exportToPDF() {
   if (exportStartDate.value && exportEndDate.value) {
     label = `Periode_${exportStartDate.value}_sd_${exportEndDate.value}`;
   }
-  const fileName = `Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.pdf`;
-  doc.save(fileName);
+  doc.save(`Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.pdf`);
   showToast("Berhasil mengekspor file PDF!", "fa-check-circle", "success");
 }
 
-// Event listener tombol export
+function getFilterLabel() {
+  const map = {
+    "semua": "Semua Pesanan",
+    "hari-ini": "Hari Ini",
+    "minggu-ini": "Minggu Ini",
+    "belum-proses": "Belum Diproses"
+  };
+  return map[currentFilter] || "Semua Pesanan";
+}
+
 exportExcelBtn.addEventListener("click", exportToExcel);
 exportPdfBtn.addEventListener("click", exportToPDF);
+
+// ============================================================
+// SKELETON & INIT
+// ============================================================
+function renderSkeleton() {
+  const skeletonRows = Array.from({ length: 5 }, () => `
+    <tr>
+      <td class="px-4 py-3"><div class="skeleton h-4 w-20"></div></td>
+      <td class="px-4 py-3"><div class="skeleton h-4 w-28"></div></td>
+      <td class="px-4 py-3"><div class="skeleton h-4 w-24"></div></td>
+      <td class="px-4 py-3"><div class="skeleton h-4 w-16"></div></td>
+      <td class="px-4 py-3"><div class="skeleton h-6 w-20 rounded-full"></div></td>
+      <td class="px-4 py-3"><div class="skeleton h-8 w-28"></div></td>
+    </tr>
+  `).join("");
+  tableBody.innerHTML = skeletonRows;
+  loadingState.classList.remove("hidden");
+}
+
+renderSkeleton();
+
+statsContainer.innerHTML = Array.from({ length: 4 }, () => `
+  <div class="bg-white rounded-2xl p-4 border border-dark/10 shadow-sm">
+    <div class="skeleton h-4 w-16 mb-2"></div>
+    <div class="skeleton h-8 w-20"></div>
+  </div>
+`).join("");
+
+setInterval(updateLastUpdated, 30000);

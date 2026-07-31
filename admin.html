@@ -36,7 +36,7 @@
   }
 </script>
 
-<!-- Library untuk Export (Excel & PDF) -->
+<!-- Library untuk Export (SheetJS & jsPDF) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -63,34 +63,58 @@
     pointer-events: auto;
   }
 
+  /* Status Badges */
   .badge-status {
-    display: inline-flex; align-items: center; gap: 0.25rem;
-    padding: 0.25rem 0.75rem; border-radius: 9999px;
-    font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px;
+    font-size: 0.75rem; font-weight: 600;
   }
-  .badge-status:hover { transform: scale(0.95); }
-  
-  .badge-menunggu { background: #FEF3C7; color: #B45309; }
-  .badge-dibayar { background: #DBEAFE; color: #1D4ED8; }
-  .badge-diproses { background: #E0E7FF; color: #4338CA; }
-  .badge-siap { background: #D1FAE5; color: #047857; }
-  .badge-selesai { background: #DCFCE7; color: #166534; }
-  .badge-batal { background: #FEE2E2; color: #991B1B; }
+  .bg-yellow { background: #FEF3C7; color: #B45309; }
+  .bg-blue { background: #DBEAFE; color: #1D4ED8; }
+  .bg-green { background: #DCFCE7; color: #166534; }
 
+  /* Tabel */
   .table-row-zebra:nth-child(even) { background: #FAF5F3; }
   .truncate-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
+  /* Dropdown Aksi (3 titik) */
+  .action-wrapper { position: relative; display: inline-block; }
+  .action-dropdown {
+    display: none; position: absolute; right: 0; top: 120%;
+    min-width: 160px; background: white; border: 1px solid #e5e7eb;
+    border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    z-index: 50; padding: 0.25rem 0;
+  }
+  .action-dropdown.open { display: block; }
+  .action-dropdown-item {
+    display: block; padding: 0.5rem 1rem; font-size: 0.875rem;
+    color: #374151; cursor: pointer; transition: background 0.15s;
+    text-align: left; width: 100%; background: transparent; border: none;
+  }
+  .action-dropdown-item:hover { background: #f3f4f6; }
+  .action-dropdown-item.danger { color: #DC2626; }
+
+  /* Modal Detail */
   #detailModal { display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); z-index: 100; }
   #detailModal:not(.hidden) { display: flex; }
 
-  .filter-btn { transition: all 0.2s; }
-  .filter-btn.active { background: #4A2E3C; color: #FFF6F3; }
-  .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  /* Responsif Mobile (Max-width: 640px) */
+  @media (max-width: 640px) {
+    .table-wrapper table thead { display: none; }
+    .table-wrapper table tbody tr {
+      display: block; background: white; border-radius: 0.75rem;
+      padding: 1rem; border: 1px solid #e5e7eb; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05);
+      margin-bottom: 1rem;
+    }
+    .table-wrapper table tbody tr td {
+      display: block; text-align: left; padding: 0.25rem 0; border-bottom: none;
+    }
+    .table-wrapper table tbody tr td:first-child { font-weight: 700; font-size: 1rem; }
+  }
 </style>
 </head>
 <body>
 
-  <!-- LOGIN SECTION -->
+  <!-- =============== LOGIN SECTION =============== -->
   <div id="loginSection" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl p-8 sm:p-10 w-full max-w-md border border-dark/10">
       <div class="text-center mb-6">
@@ -117,9 +141,10 @@
     </div>
   </div>
 
-  <!-- ADMIN CONTENT -->
+  <!-- =============== ADMIN CONTENT (Tersembunyi sampai login) =============== -->
   <div id="adminContent" class="hidden min-h-screen pb-12">
     
+    <!-- Header Admin -->
     <header class="sticky top-0 z-20 bg-cream/90 backdrop-blur border-b border-dark/10">
       <div class="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
@@ -141,34 +166,34 @@
 
     <main class="max-w-6xl mx-auto px-5 py-6 space-y-6">
       
-      <!-- Stats Cards -->
-      <div id="statsContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+      <!-- Kartu Statistik (4 Kartu) -->
+      <div id="statsContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
 
-      <!-- Filter & Search & Export -->
+      <!-- Toolbar: Filter, Search, Export -->
       <div class="flex flex-col lg:flex-row gap-3 items-start lg:items-center justify-between">
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <!-- Tab Filter -->
           <button class="filter-btn active bg-dark text-cream px-4 py-2 rounded-full text-xs font-semibold shadow-sm" data-filter="semua">Semua</button>
           <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="hari-ini">Hari Ini</button>
           <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="minggu-ini">Minggu Ini</button>
           <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="belum-proses">Belum Proses</button>
-          <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="selesai">Selesai</button>
-        </div>
-        
-        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          <!-- Search -->
-          <div class="relative w-full sm:w-48 lg:w-40">
-            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark/30"></i>
-            <input id="searchInput" type="text" placeholder="Cari..." 
-                   class="w-full pl-9 pr-4 py-2 rounded-full border border-dark/10 bg-white focus:outline-none focus:ring-2 focus:ring-watermelon text-sm" />
-          </div>
           
-          <!-- INPUT TANGGAL CUSTOM (Dengan Background Putih dan Border yang Jelas) -->
+          <!-- Date Picker Custom -->
           <div class="flex items-center gap-2 bg-white rounded-full border border-dark/20 px-3 py-1.5 text-xs shadow-sm">
             <span class="text-dark/60 font-medium">Dari:</span>
             <input type="date" id="exportStartDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none cursor-pointer text-dark" />
             <span class="text-dark/30">-</span>
             <span class="text-dark/60 font-medium">Sampai:</span>
             <input type="date" id="exportEndDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none cursor-pointer text-dark" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <!-- Search -->
+          <div class="relative w-full sm:w-48 lg:w-40">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark/30"></i>
+            <input id="searchInput" type="text" placeholder="Cari no.order / nama..." 
+                   class="w-full pl-9 pr-4 py-2 rounded-full border border-dark/10 bg-white focus:outline-none focus:ring-2 focus:ring-watermelon text-sm" />
           </div>
 
           <!-- Tombol Export -->
@@ -181,23 +206,21 @@
         </div>
       </div>
 
+      <!-- Result Count -->
       <p id="resultCount" class="hidden text-xs text-dark/40 font-semibold"></p>
 
-      <!-- Desktop Table -->
-      <div class="bg-white rounded-2xl border border-dark/10 overflow-hidden hidden md:block">
-        <div class="table-wrapper">
+      <!-- Desktop Table (6 Kolom) -->
+      <div class="bg-white rounded-2xl border border-dark/10 overflow-hidden shadow-sm">
+        <div class="table-wrapper overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-dark text-cream">
               <tr>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">No. Order</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">Tanggal</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">Nama</th>
-                <th class="px-4 py-3 font-semibold whitespace-nowrap">WhatsApp</th>
-                <th class="px-4 py-3 font-semibold">Alamat</th>
-                <th class="px-4 py-3 font-semibold">Catatan</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">Total</th>
-                <th class="px-4 py-3 font-semibold">Status</th>
-                <th class="px-4 py-3 font-semibold">Aksi</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">Status</th>
+                <th class="px-4 py-3 font-semibold text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="ordersTableBody" class="divide-y divide-dark/10"></tbody>
@@ -205,8 +228,10 @@
         </div>
       </div>
 
-      <!-- Mobile Cards -->
-      <div id="mobileCardList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden"></div>
+      <!-- Mobile Card Container -->
+      <div id="mobileCardContainer" class="block sm:hidden space-y-3">
+        <!-- Cards akan di-render oleh JS -->
+      </div>
 
       <!-- Loading & Empty States -->
       <div id="loadingState" class="hidden py-16 text-center text-dark/40">
@@ -221,7 +246,7 @@
     </main>
   </div>
 
-  <!-- MODAL DETAIL -->
+  <!-- =============== MODAL DETAIL PESANAN =============== -->
   <div id="detailModal" class="hidden fixed inset-0 bg-dark/60 items-center justify-center p-4">
     <div class="bg-cream w-full max-w-lg rounded-3xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto scrollbar-none relative">
       <button id="closeDetailModal" class="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full hover:bg-dark/5 text-xl">✕</button>
@@ -230,7 +255,7 @@
     </div>
   </div>
 
-  <!-- TOAST CONTAINER -->
+  <!-- =============== TOAST CONTAINER =============== -->
   <div id="toastContainer"></div>
 
   <script type="module" src="admin.js"></script>
