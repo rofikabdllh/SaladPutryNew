@@ -54,13 +54,15 @@ const detailContent = document.getElementById("detailContent");
 const closeDetailModal = document.getElementById("closeDetailModal");
 const toastContainer = document.getElementById("toastContainer");
 
-// Export Buttons
+// Elemen Export
+const exportStartDate = document.getElementById("exportStartDate");
+const exportEndDate = document.getElementById("exportEndDate");
 const exportExcelBtn = document.getElementById("exportExcelBtn");
 const exportPdfBtn = document.getElementById("exportPdfBtn");
 
 let ordersData = [];
+let currentFilteredData = [];
 let currentFilter = "semua";
-let currentFilteredData = []; // Data yang sedang difilter untuk ekspor
 let unsubscribeOrders = null;
 let currentUser = null;
 
@@ -240,9 +242,7 @@ function applyFiltersAndSearch() {
     );
   }
 
-  // Simpan data yang difilter ke variabel global untuk ekspor
   currentFilteredData = filtered;
-
   renderTable(filtered);
   renderMobileCards(filtered);
   renderStats(filtered);
@@ -373,7 +373,6 @@ function renderTable(orders) {
     </tr>
   `).join("");
 
-  // Event: Detail
   document.querySelectorAll(".detail-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
@@ -382,7 +381,6 @@ function renderTable(orders) {
     });
   });
 
-  // Event: Status Badge click -> focus dropdown
   document.querySelectorAll(".badge-status").forEach(badge => {
     badge.addEventListener("click", () => {
       const row = badge.closest("tr");
@@ -394,7 +392,6 @@ function renderTable(orders) {
     });
   });
 
-  // Event: Status Dropdown change
   document.querySelectorAll(".status-dropdown").forEach(select => {
     select.addEventListener("change", async (e) => {
       const id = e.target.dataset.id;
@@ -403,7 +400,6 @@ function renderTable(orders) {
     });
   });
 
-  // Event: Delete
   document.querySelectorAll(".delete-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
@@ -463,7 +459,6 @@ function renderMobileCards(orders) {
     </div>
   `).join("");
 
-  // Re-attach events for mobile
   document.querySelectorAll("#mobileCardList .detail-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
@@ -553,134 +548,7 @@ detailModal.addEventListener("click", (e) => {
   }
 });
 
-// ============================================================
-// FITUR EXPORT LAPORAN (Excel & PDF)
-// ============================================================
-
-function getFilterLabel() {
-  const map = {
-    "semua": "Semua Pesanan",
-    "hari-ini": "Hari Ini",
-    "minggu-ini": "Minggu Ini",
-    "belum-proses": "Belum Diproses",
-    "selesai": "Selesai"
-  };
-  return map[currentFilter] || "Semua Pesanan";
-}
-
-// 1. Export ke Excel (.xlsx)
-function exportToExcel() {
-  if (!currentFilteredData || currentFilteredData.length === 0) {
-    showToast("Tidak ada data untuk diekspor.", "fa-exclamation-circle", "warning");
-    return;
-  }
-
-  const dataForExcel = currentFilteredData.map(o => ({
-    "No. Order": o.nomorOrder || "-",
-    "Tanggal": formatTanggal(o.createdAt),
-    "Nama": o.nama || "-",
-    "WhatsApp": o.whatsapp || "-",
-    "Alamat": o.alamat || "-",
-    "Catatan": (o.catatan && o.catatan !== "-") ? o.catatan : "-",
-    "Total": o.totalHarga || 0
-  }));
-
-  const totalOmzet = currentFilteredData.reduce((sum, o) => sum + (o.totalHarga || 0), 0);
-  dataForExcel.push({
-    "No. Order": "TOTAL",
-    "Tanggal": "",
-    "Nama": "",
-    "WhatsApp": "",
-    "Alamat": "",
-    "Catatan": "",
-    "Total": totalOmzet
-  });
-
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(dataForExcel);
-
-  ws['!cols'] = [
-    { wch: 15 }, // No. Order
-    { wch: 20 }, // Tanggal
-    { wch: 15 }, // Nama
-    { wch: 15 }, // WhatsApp
-    { wch: 30 }, // Alamat
-    { wch: 20 }, // Catatan
-    { wch: 15 }, // Total
-  ];
-
-  XLSX.utils.book_append_sheet(wb, ws, "Laporan");
-  const fileName = `Laporan_SaladBuahPutri_${getFilterLabel()}_${new Date().toISOString().slice(0,10)}.xlsx`;
-  XLSX.writeFile(wb, fileName);
-  showToast("Berhasil mengekspor file Excel!", "fa-check-circle", "success");
-}
-
-// 2. Export ke PDF
-function exportToPDF() {
-  if (!currentFilteredData || currentFilteredData.length === 0) {
-    showToast("Tidak ada data untuk diekspor.", "fa-exclamation-circle", "warning");
-    return;
-  }
-
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-
-  const title = `Laporan Keuangan - ${getFilterLabel()}`;
-  doc.setFontSize(18);
-  doc.text(title, 14, 20);
-  
-  doc.setFontSize(10);
-  doc.text(`Tanggal Ekspor: ${new Date().toLocaleString("id-ID")}`, 14, 28);
-
-  const tableData = currentFilteredData.map(o => [
-    o.nomorOrder || "-",
-    formatTanggal(o.createdAt),
-    o.nama || "-",
-    o.whatsapp || "-",
-    (o.alamat || "-").substring(0, 20),
-    (o.catatan && o.catatan !== "-") ? o.catatan : "-",
-    formatRupiah(o.totalHarga)
-  ]);
-
-  const totalOmzet = currentFilteredData.reduce((sum, o) => sum + (o.totalHarga || 0), 0);
-
-  doc.autoTable({
-    startY: 35,
-    head: [["No. Order", "Tanggal", "Nama", "WA", "Alamat", "Catatan", "Total"]],
-    body: tableData,
-    foot: [["", "", "", "", "", "TOTAL", formatRupiah(totalOmzet)]],
-    theme: "striped",
-    headStyles: { fillColor: [74, 46, 60] },
-    footStyles: { fillColor: [232, 99, 127], textColor: [255, 255, 255], fontStyle: "bold" },
-    styles: { fontSize: 8, cellPadding: 2 },
-    columnStyles: {
-      0: { cellWidth: 25 },
-      1: { cellWidth: 30 },
-      2: { cellWidth: 25 },
-      3: { cellWidth: 25 },
-      4: { cellWidth: 40 },
-      5: { cellWidth: 25 },
-      6: { cellWidth: 30, halign: "right" }
-    },
-    didDrawPage: function (data) {
-      doc.setFontSize(8);
-      doc.text("Dicetak dari Dashboard Salad Buah Putri", data.settings.margin.left, doc.internal.pageSize.height - 5);
-    }
-  });
-
-  const fileName = `Laporan_SaladBuahPutri_${getFilterLabel()}_${new Date().toISOString().slice(0,10)}.pdf`;
-  doc.save(fileName);
-  showToast("Berhasil mengekspor file PDF!", "fa-check-circle", "success");
-}
-
-// Event listener untuk tombol export
-exportExcelBtn.addEventListener("click", exportToExcel);
-exportPdfBtn.addEventListener("click", exportToPDF);
-
-// ============================================================
-// SKELETON LOADER
-// ============================================================
-
+// Skeleton
 function renderSkeleton() {
   const skeletonRows = Array.from({ length: 5 }, () => `
     <tr>
@@ -709,3 +577,157 @@ statsContainer.innerHTML = Array.from({ length: 6 }, () => `
 `).join("");
 
 setInterval(updateLastUpdated, 30000);
+
+// ============================================================
+// FITUR EXPORT LAPORAN DENGAN TANGGAL CUSTOM
+// ============================================================
+
+function getFilterLabel() {
+  const map = {
+    "semua": "Semua Pesanan",
+    "hari-ini": "Hari Ini",
+    "minggu-ini": "Minggu Ini",
+    "belum-proses": "Belum Diproses",
+    "selesai": "Selesai"
+  };
+  return map[currentFilter] || "Semua Pesanan";
+}
+
+// Logic pengambilan data berdasarkan tanggal custom
+function getDataToExport() {
+  const startVal = exportStartDate.value;
+  const endVal = exportEndDate.value;
+
+  // Jika user mengisi tanggal, ambil data dari ordersData (seluruh database) dan filter berdasarkan tanggal
+  if (startVal && endVal) {
+    const start = new Date(startVal);
+    const end = new Date(endVal);
+    end.setHours(23, 59, 59, 999); // Sampai akhir hari
+
+    return ordersData.filter(o => {
+      if (!o.createdAt) return false;
+      const d = o.createdAt.toDate();
+      return d >= start && d <= end;
+    });
+  }
+
+  // Jika tanggal kosong, gunakan data yang sedang difilter
+  return currentFilteredData;
+}
+
+// 1. Export ke Excel (.xlsx)
+function exportToExcel() {
+  const dataToExport = getDataToExport();
+  if (!dataToExport || dataToExport.length === 0) {
+    showToast("Tidak ada data untuk diekspor.", "fa-exclamation-circle", "warning");
+    return;
+  }
+
+  const dataForExcel = dataToExport.map(o => ({
+    "No. Order": o.nomorOrder || "-",
+    "Tanggal": formatTanggal(o.createdAt),
+    "Nama": o.nama || "-",
+    "WhatsApp": o.whatsapp || "-",
+    "Alamat": o.alamat || "-",
+    "Catatan": (o.catatan && o.catatan !== "-") ? o.catatan : "-",
+    "Total": o.totalHarga || 0
+  }));
+
+  const totalOmzet = dataToExport.reduce((sum, o) => sum + (o.totalHarga || 0), 0);
+  dataForExcel.push({
+    "No. Order": "TOTAL",
+    "Tanggal": "",
+    "Nama": "",
+    "WhatsApp": "",
+    "Alamat": "",
+    "Catatan": "",
+    "Total": totalOmzet
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(dataForExcel);
+  ws['!cols'] = [
+    { wch: 15 }, { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 30 }, { wch: 20 }, { wch: 15 }
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+  
+  let label = getFilterLabel();
+  if (exportStartDate.value && exportEndDate.value) {
+    label = `Periode ${exportStartDate.value} sd ${exportEndDate.value}`;
+  }
+  
+  const fileName = `Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+  showToast("Berhasil mengekspor file Excel!", "fa-check-circle", "success");
+}
+
+// 2. Export ke PDF
+function exportToPDF() {
+  const dataToExport = getDataToExport();
+  if (!dataToExport || dataToExport.length === 0) {
+    showToast("Tidak ada data untuk diekspor.", "fa-exclamation-circle", "warning");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+  let title = `Laporan Keuangan - ${getFilterLabel()}`;
+  if (exportStartDate.value && exportEndDate.value) {
+    title = `Laporan Keuangan - Periode ${exportStartDate.value} sd ${exportEndDate.value}`;
+  }
+
+  doc.setFontSize(18);
+  doc.text(title, 14, 20);
+  doc.setFontSize(10);
+  doc.text(`Tanggal Ekspor: ${new Date().toLocaleString("id-ID")}`, 14, 28);
+
+  const tableData = dataToExport.map(o => [
+    o.nomorOrder || "-",
+    formatTanggal(o.createdAt),
+    o.nama || "-",
+    o.whatsapp || "-",
+    (o.alamat || "-").substring(0, 20),
+    (o.catatan && o.catatan !== "-") ? o.catatan : "-",
+    formatRupiah(o.totalHarga)
+  ]);
+
+  const totalOmzet = dataToExport.reduce((sum, o) => sum + (o.totalHarga || 0), 0);
+
+  doc.autoTable({
+    startY: 35,
+    head: [["No. Order", "Tanggal", "Nama", "WA", "Alamat", "Catatan", "Total"]],
+    body: tableData,
+    foot: [["", "", "", "", "", "TOTAL", formatRupiah(totalOmzet)]],
+    theme: "striped",
+    headStyles: { fillColor: [74, 46, 60] },
+    footStyles: { fillColor: [232, 99, 127], textColor: [255, 255, 255], fontStyle: "bold" },
+    styles: { fontSize: 8, cellPadding: 2 },
+    columnStyles: {
+      0: { cellWidth: 25 },
+      1: { cellWidth: 30 },
+      2: { cellWidth: 25 },
+      3: { cellWidth: 25 },
+      4: { cellWidth: 40 },
+      5: { cellWidth: 25 },
+      6: { cellWidth: 30, halign: "right" }
+    },
+    didDrawPage: function (data) {
+      doc.setFontSize(8);
+      doc.text("Dicetak dari Dashboard Salad Buah Putri", data.settings.margin.left, doc.internal.pageSize.height - 5);
+    }
+  });
+
+  let label = getFilterLabel();
+  if (exportStartDate.value && exportEndDate.value) {
+    label = `Periode_${exportStartDate.value}_sd_${exportEndDate.value}`;
+  }
+  const fileName = `Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.pdf`;
+  doc.save(fileName);
+  showToast("Berhasil mengekspor file PDF!", "fa-check-circle", "success");
+}
+
+// Event listener tombol export
+exportExcelBtn.addEventListener("click", exportToExcel);
+exportPdfBtn.addEventListener("click", exportToPDF);

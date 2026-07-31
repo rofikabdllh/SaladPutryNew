@@ -9,14 +9,8 @@
 <!-- Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- Font Awesome (wajib untuk ikon di kode admin baru) -->
+<!-- Font Awesome -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-<!-- SheetJS (untuk Export Excel) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<!-- jsPDF + AutoTable (untuk Export PDF) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
 <!-- Tailwind -->
 <script src="https://cdn.tailwindcss.com"></script>
@@ -42,18 +36,20 @@
   }
 </script>
 
+<!-- Library untuk Export (Excel & PDF) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
 <style>
   body { font-family: 'Poppins', sans-serif; background: #FFF6F3; color: #4A2E3C; }
   .font-display { font-family: 'Quicksand', sans-serif; }
   
-  /* Scrollbar */
   .scrollbar-none::-webkit-scrollbar { display: none; }
   
-  /* Skeleton loading */
   .skeleton { background: #e5e7eb; border-radius: 9999px; animation: pulse 1.5s infinite; }
   @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
 
-  /* Toast Notifications */
   #toastContainer {
     position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%);
     z-index: 999; display: flex; flex-direction: column; gap: 8px; align-items: center;
@@ -67,7 +63,6 @@
     pointer-events: auto;
   }
 
-  /* Status Badges */
   .badge-status {
     display: inline-flex; align-items: center; gap: 0.25rem;
     padding: 0.25rem 0.75rem; border-radius: 9999px;
@@ -82,30 +77,20 @@
   .badge-selesai { background: #DCFCE7; color: #166534; }
   .badge-batal { background: #FEE2E2; color: #991B1B; }
 
-  /* Tabel */
   .table-row-zebra:nth-child(even) { background: #FAF5F3; }
-  .truncate-detail {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-  }
+  .truncate-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
-  /* Modal Detail */
-  #detailModal {
-    display: none; align-items: center; justify-content: center;
-    backdrop-filter: blur(4px); z-index: 100;
-  }
+  #detailModal { display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); z-index: 100; }
   #detailModal:not(.hidden) { display: flex; }
 
-  /* Filter & Search */
   .filter-btn { transition: all 0.2s; }
   .filter-btn.active { background: #4A2E3C; color: #FFF6F3; }
-
-  /* Responsive table wrapper */
   .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 </style>
 </head>
 <body>
 
-  <!-- =============== LOGIN SECTION =============== -->
+  <!-- LOGIN SECTION -->
   <div id="loginSection" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl p-8 sm:p-10 w-full max-w-md border border-dark/10">
       <div class="text-center mb-6">
@@ -132,10 +117,9 @@
     </div>
   </div>
 
-  <!-- =============== ADMIN CONTENT (Tersembunyi sampai login) =============== -->
+  <!-- ADMIN CONTENT -->
   <div id="adminContent" class="hidden min-h-screen pb-12">
     
-    <!-- Header Admin -->
     <header class="sticky top-0 z-20 bg-cream/90 backdrop-blur border-b border-dark/10">
       <div class="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
@@ -160,8 +144,8 @@
       <!-- Stats Cards -->
       <div id="statsContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
 
-      <!-- Filter & Search & Export Buttons -->
-      <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+      <!-- Filter & Search & Export -->
+      <div class="flex flex-col lg:flex-row gap-3 items-start lg:items-center justify-between">
         <div class="flex flex-wrap gap-2">
           <button class="filter-btn active bg-dark text-cream px-4 py-2 rounded-full text-xs font-semibold shadow-sm" data-filter="semua">Semua</button>
           <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="hari-ini">Hari Ini</button>
@@ -170,14 +154,21 @@
           <button class="filter-btn bg-white border border-dark/10 px-4 py-2 rounded-full text-xs font-semibold hover:bg-cream" data-filter="selesai">Selesai</button>
         </div>
         
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div class="relative w-full sm:w-48">
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div class="relative w-full sm:w-48 lg:w-40">
             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark/30"></i>
-            <input id="searchInput" type="text" placeholder="Cari nomor / nama..." 
+            <input id="searchInput" type="text" placeholder="Cari..." 
                    class="w-full pl-9 pr-4 py-2 rounded-full border border-dark/10 bg-white focus:outline-none focus:ring-2 focus:ring-watermelon text-sm" />
           </div>
           
-          <!-- EXPORT BUTTONS -->
+          <!-- INPUT TANGGAL CUSTOM -->
+          <div class="flex items-center gap-1 bg-white rounded-full border border-dark/10 px-3 py-1.5 text-xs whitespace-nowrap">
+            <span class="text-dark/50">Dari:</span>
+            <input type="date" id="exportStartDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none">
+            <span class="text-dark/50">Sampai:</span>
+            <input type="date" id="exportEndDate" class="border-0 bg-transparent focus:ring-0 text-xs p-0 w-24 lg:w-28 outline-none">
+          </div>
+
           <button id="exportExcelBtn" class="bg-green-600 text-white px-3 py-2 rounded-full text-xs font-semibold shadow hover:bg-green-700 transition">
             <i class="fas fa-file-excel"></i> Excel
           </button>
@@ -187,7 +178,6 @@
         </div>
       </div>
 
-      <!-- Result Count -->
       <p id="resultCount" class="hidden text-xs text-dark/40 font-semibold"></p>
 
       <!-- Desktop Table -->
@@ -207,17 +197,13 @@
                 <th class="px-4 py-3 font-semibold">Aksi</th>
               </tr>
             </thead>
-            <tbody id="ordersTableBody" class="divide-y divide-dark/10">
-              <!-- rows injected by admin.js -->
-            </tbody>
+            <tbody id="ordersTableBody" class="divide-y divide-dark/10"></tbody>
           </table>
         </div>
       </div>
 
       <!-- Mobile Cards -->
-      <div id="mobileCardList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
-        <!-- cards injected by admin.js -->
-      </div>
+      <div id="mobileCardList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden"></div>
 
       <!-- Loading & Empty States -->
       <div id="loadingState" class="hidden py-16 text-center text-dark/40">
@@ -232,22 +218,18 @@
     </main>
   </div>
 
-  <!-- =============== MODAL DETAIL PESANAN =============== -->
+  <!-- MODAL DETAIL -->
   <div id="detailModal" class="hidden fixed inset-0 bg-dark/60 items-center justify-center p-4">
     <div class="bg-cream w-full max-w-lg rounded-3xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto scrollbar-none relative">
-      <button id="closeDetailModal" class="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full hover:bg-dark/5 text-xl">
-        ✕
-      </button>
+      <button id="closeDetailModal" class="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full hover:bg-dark/5 text-xl">✕</button>
       <h3 class="font-display font-600 text-xl mb-4">Detail Pesanan</h3>
       <div id="detailContent" class="space-y-2 text-sm"></div>
     </div>
   </div>
 
-  <!-- =============== TOAST CONTAINER =============== -->
+  <!-- TOAST CONTAINER -->
   <div id="toastContainer"></div>
 
-  <!-- =============== JAVASCRIPT (Kode Admin Anda) =============== -->
   <script type="module" src="admin.js"></script>
-
 </body>
 </html>
