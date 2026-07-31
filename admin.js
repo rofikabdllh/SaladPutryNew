@@ -632,7 +632,7 @@ function exportToPDF() {
   if (exportStartDate.value && exportEndDate.value) {
     label = `Periode_${exportStartDate.value}_sd_${exportEndDate.value}`;
   }
-  doc.save(`Laporan_SaladBuahPutri_${label}_${new Date().toISOString().slice(0,10)}.pdf`);
+  doc.save(`Laporan_SaladPutry_${label}_${new Date().toISOString().slice(0,10)}.pdf`);
   showToast("Berhasil mengekspor file PDF!", "fa-check-circle", "success");
 }
 

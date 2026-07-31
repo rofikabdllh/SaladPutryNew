@@ -1,5 +1,5 @@
 // ============================================================
-// Salad Buah Putri — app.js (Halaman Pelanggan)
+// SaladPutry — app.js (Halaman Pelanggan)
 // Firebase SDK v9+ (Modular)
 // ============================================================
 
@@ -675,7 +675,7 @@ function showSuccess(order) {
     .join("\n");
 
   const waText = [
-    `Halo Salad Buah Putri! 👋`,
+    `Halo SaladPutry! 👋`,
     `Saya ingin konfirmasi pesanan #${order.nomorOrder} atas nama *${order.nama}*.`,
     ``,
     `*Rincian Pesanan:*`,
